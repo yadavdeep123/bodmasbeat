@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BODMAS Beat - Priority Puzzle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Bungee:wght@400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-top: #f8f4ec;
+      --bg-bottom: #dde9f7;
+      --ink: #18212e;
+      --panel: #ffffffd8;
+      --accent: #ff7a18;
+      --accent-2: #0077b6;
+      --good: #2a9d8f;
+      --bad: #d62828;
+      --shadow: 0 14px 38px rgba(16, 34, 58, 0.16);
+      --radius: 18px;
+      --token-number: #f4a261;
+      --token-op: #219ebc;
+      --token-group: #8ecae6;
+      --token-result: #90be6d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Space Grotesk", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 20%, #ffe8cc 0%, transparent 35%),
+        radial-gradient(circle at 85% 78%, #cfe5ff 0%, transparent 36%),
+        linear-gradient(170deg, var(--bg-top), var(--bg-bottom));
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.22;
+      filter: blur(2px);
+      pointer-events: none;
+      z-index: -1;
+      animation: float 8s ease-in-out infinite;
+    }
+
+    .orb.a {
+      width: 180px;
+      height: 180px;
+      background: #ffd166;
+      top: 10%;
+      left: -50px;
+    }
+
+    .orb.b {
+      width: 220px;
+      height: 220px;
+      background: #7bdff2;
+      bottom: -70px;
+      right: -60px;
+      animation-delay: 1.4s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-16px); }
+    }
+
+    .app {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 42px;
+      animation: reveal 700ms ease;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .title {
+      margin: 0;
+      font-family: "Bungee", cursive;
+      letter-spacing: 1px;
+      font-size: clamp(1.7rem, 4vw, 2.8rem);
+      color: #1d3557;
+      text-shadow: 2px 2px 0 #ffffff;
+    }
+
+    .subtitle {
+      margin: 6px 0 16px;
+      font-size: 1.02rem;
+      max-width: 760px;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0 18px;
+    }
+
+    .chip {
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid #ffffff;
+    }
+
+    .chip .label {
+      font-size: 0.8rem;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      opacity: 0.75;
+    }
+
+    .chip .value {
+      margin-top: 4px;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid #ffffff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      backdrop-filter: blur(2px);
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .expression {
+      min-height: 104px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 14px;
+      background: #ffffffcc;
+      border: 1px dashed #b9c8d8;
+    }
+
+    .token {
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 9px 12px;
+      line-height: 1;
+      transition: transform 180ms ease, box-shadow 180ms ease;
+    }
+
+    .token.number {
+      background: color-mix(in srgb, var(--token-number), white 38%);
+    }
+
+    .token.operator {
+      background: color-mix(in srgb, var(--token-op), white 45%);
+      color: #0c3f5c;
+    }
+
+    .token.group {
+      background: color-mix(in srgb, var(--token-group), white 45%);
+      color: #103a4a;
+      padding-inline: 9px;
+    }
+
+    .token.recent {
+      background: color-mix(in srgb, var(--token-result), white 30%);
+      animation: pulse 520ms ease;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.92); }
+      65% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .choices {
+      display: grid;
+      gap: 10px;
+    }
+
+    .choice {
+      border: none;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #d2dbe7;
+      padding: 11px 12px;
+      text-align: left;
+      font: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    }
+
+    .choice:hover {
+      transform: translateY(-1px);
+      border-color: #95b1d0;
+      box-shadow: 0 8px 20px rgba(47, 76, 106, 0.12);
+    }
+
+    .choice .math {
+      font-weight: 700;
+      margin-bottom: 4px;
+      font-size: 1.04rem;
+    }
+
+    .choice .note {
+      font-size: 0.85rem;
+      opacity: 0.75;
+    }
+
+    .choice.good {
+      border-color: #7ec9a4;
+      background: #ecfbf3;
+    }
+
+    .choice.bad {
+      border-color: #eb9ea2;
+      background: #fff3f3;
+    }
+
+    .rules {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .rule {
+      border-radius: 11px;
+      padding: 9px 10px;
+      background: #f4f9ff;
+      border-left: 5px solid #2f6ea2;
+      font-size: 0.92rem;
+    }
+
+    .status {
+      min-height: 44px;
+      border-radius: 12px;
+      background: #f4f8ff;
+      padding: 10px 12px;
+      border: 1px solid #d7e1f2;
+      font-weight: 500;
+    }
+
+    .status.ok {
+      border-color: #9dd6b2;
+      background: #ecf9f0;
+      color: #1d6f4e;
+    }
+
+    .status.warn {
+      border-color: #efb3b7;
+      background: #fff2f3;
+      color: #9b1e2d;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 130ms ease, filter 130ms ease;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn.secondary {
+      background: var(--accent-2);
+      color: #fff;
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.99);
+      filter: saturate(0.92);
+    }
+
+    .legend {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+
+    @media (max-width: 850px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .hud {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb a"></div>
+  <div class="orb b"></div>
+
+  <main class="app">
+    <h1 class="title">BODMAS Beat</h1>
+    <p class="subtitle">
+      Tap the operation that should be solved next. Learn precedence by playing: Brackets, Orders, Division/Multiplication, Addition/Subtraction.
+    </p>
+
+    <section class="hud">
+      <article class="chip">
+        <div class="label">Level</div>
+        <div class="value" id="levelValue">1</div>
+      </article>
+      <article class="chip">
+        <div class="label">Score</div>
+        <div class="value" id="scoreValue">0</div>
+      </article>
+      <article class="chip">
+        <div class="label">Lives</div>
+        <div class="value" id="livesValue">3</div>
+      </article>
+      <article class="chip">
+        <div class="label">Streak</div>
+        <div class="value" id="streakValue">0</div>
+      </article>
+    </section>
+
+    <section class="layout">
+      <article class="panel">
+        <h2 class="section-title">Expression Board</h2>
+        <div class="expression" id="expressionBoard"></div>
+        <div class="legend">Numbers are orange, operators are blue, and bracket symbols are light cyan.</div>
+      </article>
+
+      <article class="panel">
+        <h2 class="section-title">BODMAS Priority</h2>
+        <div class="rules">
+          <div class="rule"><strong>1. Brackets</strong> - Solve inside brackets first.</div>
+          <div class="rule"><strong>2. Orders</strong> - Exponents/powers (if present).</div>
+          <div class="rule"><strong>3. Division &amp; Multiplication</strong> - Left to right.</div>
+          <div class="rule"><strong>4. Addition &amp; Subtraction</strong> - Left to right.</div>
+        </div>
+        <div class="status" id="statusBox">Choose the operation that must be solved next.</div>
+      </article>
+    </section>
+
+    <section class="panel" style="margin-top: 14px;">
+      <h2 class="section-title">Choose Next Step</h2>
+      <div class="choices" id="choicesBox"></div>
+      <div class="toolbar">
+        <button class="btn secondary" id="newRoundBtn" type="button">New Round</button>
+        <button class="btn primary" id="hintBtn" type="button">Show Hint</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
